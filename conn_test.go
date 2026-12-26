@@ -257,7 +257,7 @@ var readMessageCases = []readMessageCase{{
 }, {
 	name:    "stream ends after a non-FIN fragment",
 	input:   [][]byte{testFrame(false, OpcodeText, "hel", nil)},
-	wantErr: io.EOF,
+	wantErr: io.ErrUnexpectedEOF,
 }, {
 	name: "truncated ping between fragments",
 	input: [][]byte{

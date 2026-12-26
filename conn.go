@@ -311,6 +311,9 @@ func (c *Conn) nextContinueFrame() error {
 	for {
 		c.hdr.Clear()
 		if err := ReadHeader(c.br, c.hdr); err != nil {
+			if errors.Is(err, io.EOF) {
+				err = io.ErrUnexpectedEOF // unexpected mid continuation
+			}
 			return err
 		}
 
