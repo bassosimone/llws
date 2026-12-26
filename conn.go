@@ -220,6 +220,9 @@ func (c *Conn) SetWriteDeadline(t time.Time) error {
 // wire (e.g. it sent [OpcodeContinue] before [OpcodeText] or [OpcodeBinary]).
 var ErrConnUnexpectedOpcode = errors.New("llws: conn got an unexpected opcode")
 
+// ErrConnCloseReceived indicates that we received [OpcodeClose] from the peer.
+var ErrConnCloseReceived = errors.New("llws: OpcodeClose received")
+
 // ReadHeader reads and returns the opcode of the next frame.
 //
 // On success, the returned opcode is either [OpcodeText] or [OpcodeBinary]. The other
@@ -229,7 +232,7 @@ var ErrConnUnexpectedOpcode = errors.New("llws: conn got an unexpected opcode")
 //
 //   - [OpcodePong]: we read and discard its payload then continue reading headers
 //
-//   - [OpcodeClose]: we return an error wrapping [io.EOF]
+//   - [OpcodeClose]: we return an error wrapping [ErrConnCloseReceived]
 //
 //   - any other opcode: we return an error wrapping [ErrConnUnexpectedOpcode]
 //
@@ -356,7 +359,7 @@ var ErrMessageTooLarge = errors.New("llws: message too large")
 // [ErrMessageTooLarge] if this limit is violated.
 //
 // If we receive [OpcodeClose] while reading continuation frames we return an error
-// wrapping [io.EOF] and the [io.Writer] will contain a partial message.
+// wrapping [ErrConnCloseReceived] and the [io.Writer] will contain a partial message.
 //
 // You can potentially discard payloads passing [io.Discard] to this method, as opposed
 // to using [*Conn.DiscardMessage]. However, note that doing this:
@@ -480,13 +483,13 @@ func (c *Conn) readPongPayload() error {
 
 func (c *Conn) readClosePayload() error {
 	// because this is a measurement oriented library for now it
-	// suffices to return [io.EOF] on close without making it very
+	// suffices to return [ErrConnCloseReceived] on close without making it very
 	// easy to figure out the reason for closing
 	buff, err := c.readFramePayload()
 	if err != nil {
 		return err
 	}
-	return fmt.Errorf("%w: %v", io.EOF, buff.Bytes())
+	return fmt.Errorf("%w: %v", ErrConnCloseReceived, buff.Bytes())
 }
 
 func (c *Conn) readFramePayload() (*bytes.Buffer, error) {

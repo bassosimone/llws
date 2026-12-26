@@ -131,7 +131,7 @@ func TestConnReadHeader(t *testing.T) {
 	}, {
 		name:    "close",
 		input:   [][]byte{testFrame(true, OpcodeClose, string(closeFramePayload(StatusNormalClosure)), nil)},
-		wantErr: io.EOF,
+		wantErr: ErrConnCloseReceived,
 	}, {
 		name:    "continue without a first fragment",
 		input:   [][]byte{testFrame(true, OpcodeContinue, "hello", nil)},
@@ -235,7 +235,7 @@ var readMessageCases = []readMessageCase{{
 		testFrame(false, OpcodeText, "hel", nil),
 		testFrame(true, OpcodeClose, string(closeFramePayload(StatusGoingAway)), nil),
 	},
-	wantErr: io.EOF,
+	wantErr: ErrConnCloseReceived,
 }, {
 	name: "text instead of continue",
 	input: [][]byte{
