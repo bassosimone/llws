@@ -150,6 +150,12 @@ func TestReadHeader(t *testing.T) {
 		assert.ErrorIs(t, err, io.ErrUnexpectedEOF)
 	})
 
+	t.Run("EOF right after base bytes", func(t *testing.T) {
+		// Medium frame (needs 4 bytes) but only the 2 base bytes provided
+		_, err := readHeaderFrom([]byte{0x81, 0x7E})
+		assert.ErrorIs(t, err, io.ErrUnexpectedEOF)
+	})
+
 	t.Run("EOF on extended bytes", func(t *testing.T) {
 		// Medium frame (needs 4 bytes) but only 3 provided
 		_, err := readHeaderFrom([]byte{0x81, 0x7E, 0x01})

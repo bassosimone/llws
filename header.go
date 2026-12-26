@@ -231,6 +231,9 @@ func (h *Header) SetMask(mask [4]byte) {
 // Enforces RFC 6455 §5.2 (64-bit length MSB zero) and §5.5 (control frames
 // ≤125 bytes, FIN set). Reserved opcodes and RSV bits pass through. Non-minimal
 // length encodings are accepted (Postel's law).
+//
+// On [io.EOF] returns [io.EOF] unmodified when at the frame boundary and turns
+// it into [io.ErrUnexpectedEOF] when already inside the header.
 func ReadHeader(r *bufio.Reader, h *Header) error {
 	if _, err := io.ReadFull(r, h.buf[:2]); err != nil {
 		return err
@@ -271,6 +274,9 @@ func ReadHeader(r *bufio.Reader, h *Header) error {
 
 	// Note that reading h.buf[2:2] short circuits to return (0, nil)
 	if _, err := io.ReadFull(r, h.buf[2:2+extra]); err != nil {
+		if errors.Is(err, io.EOF) {
+			err = io.ErrUnexpectedEOF // EOF not on a clear frame boundary
+		}
 		return err
 	}
 
